@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snake — Arcade Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/4.3.0/phaser.min.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 16px;
+        background: radial-gradient(circle at top, #1f3326 0%, #101914 70%);
+        color: #f1f5f2;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        user-select: none;
+      }
+
+      header {
+        text-align: center;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #a7e86b;
+        text-shadow: 0 2px 10px rgba(167, 232, 107, 0.25);
+      }
+
+      .subtitle {
+        margin-top: 4px;
+        font-size: 0.85rem;
+        color: #9bb0a3;
+      }
+
+      #phaser-game {
+        position: relative;
+        width: min(660px, 92vw);
+        height: min(660px, 74vh);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        background: #243b2b;
+        border: 3px solid #4a7856;
+        border-radius: 14px;
+        box-shadow:
+          0 20px 45px rgba(0, 0, 0, 0.55),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+      }
+
+      #phaser-game.started {
+        width: auto;
+        height: auto;
+      }
+
+      #phaser-game canvas {
+        display: block;
+        max-width: min(640px, 90vw);
+        max-height: min(640px, 72vh);
+        width: auto;
+        height: auto;
+        border-radius: 8px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      #start-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        background: repeating-conic-gradient(#2c4835 0% 25%, #27402f 0% 50%)
+          50% / 32px 32px;
+        text-align: center;
+        padding: 24px;
+      }
+
+      #start-screen.hidden {
+        display: none;
+      }
+
+      .start-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #ffffff;
+        text-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+      }
+
+      .start-desc {
+        max-width: 320px;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        color: #cbe0d2;
+      }
+
+      #start-btn {
+        padding: 14px 36px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #101914;
+        background: linear-gradient(180deg, #b8f27c 0%, #8cd44c 100%);
+        border: none;
+        border-radius: 10px;
+        box-shadow:
+          0 5px 0 #4f8522,
+          0 10px 20px rgba(0, 0, 0, 0.4);
+        cursor: pointer;
+        transition:
+          transform 0.1s ease,
+          filter 0.15s ease;
+      }
+
+      #start-btn:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+      }
+
+      #start-btn:active {
+        transform: translateY(3px);
+        box-shadow:
+          0 2px 0 #4f8522,
+          0 5px 10px rgba(0, 0, 0, 0.4);
+      }
+
+      .controls-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px;
+        font-size: 0.85rem;
+        color: #b7c9be;
+      }
+
+      .control-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 3px 7px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #e8f5ec;
+        background: #223429;
+        border: 1px solid #456952;
+        border-bottom-width: 2px;
+        border-radius: 5px;
+      }
+
+      .difficulty-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .diff-btn {
+        padding: 9px 18px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #d7e8dc;
+        background: #1b2e22;
+        border: 2px solid #456952;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .diff-btn:hover {
+        border-color: #8cd44c;
+        color: #ffffff;
+      }
+
+      .diff-btn.active {
+        background: #2f5439;
+        border-color: #a7e86b;
+        color: #a7e86b;
+        box-shadow: 0 0 12px rgba(167, 232, 107, 0.25);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Snake</h1>
+      <p class="subtitle">
+        Eat apples, grow longer, and avoid the walls &amp; your tail
+      </p>
+    </header>
+
+    <main id="phaser-game">
+      <div id="start-screen">
+        <div class="start-title">Ready to Play?</div>
+        <p class="start-desc">
+          Use the arrow keys to steer the snake and collect as many apples as
+          you can.
+        </p>
+        <div class="difficulty-group" role="group" aria-label="Difficulty">
+          <button class="diff-btn" type="button" data-difficulty="easy">
+            Easy
+          </button>
+          <button
+            class="diff-btn active"
+            type="button"
+            data-difficulty="medium"
+          >
+            Medium
+          </button>
+          <button class="diff-btn" type="button" data-difficulty="hard">
+            Hard
+          </button>
+        </div>
+        <button id="start-btn" type="button">Start Game</button>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <div class="control-item">
+        <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
+        <span>Move</span>
+      </div>
+      <div class="control-item">
+        <kbd>Space</kbd> / <kbd>Click</kbd>
+        <span>Restart after Game Over</span>
+      </div>
+    </footer>
+
+    <script type="module">
+      const gameContainer = document.getElementById("phaser-game");
+      const startScreen = document.getElementById("start-screen");
+      const startBtn = document.getElementById("start-btn");
+      const diffButtons = document.querySelectorAll(".diff-btn");
+
+      let selectedDifficulty = "medium";
+      let hasStarted = false;
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          diffButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedDifficulty = btn.dataset.difficulty;
+        });
+      });
+
+      async function launchGame() {
+        if (hasStarted) return;
+        hasStarted = true;
+        window.GAME_DIFFICULTY = selectedDifficulty;
+        startScreen.classList.add("hidden");
+        gameContainer.classList.add("started");
+        await import("./js/singlephase.js");
+      }
+
+      startBtn.addEventListener("click", launchGame);
+
+      // Also allow pressing Enter or Space on the Start screen
+      window.addEventListener("keydown", (e) => {
+        if (!hasStarted && (e.code === "Space" || e.code === "Enter")) {
+          e.preventDefault();
+          launchGame();
+        }
+      });
+    </script>
+  </body>
+</html>
